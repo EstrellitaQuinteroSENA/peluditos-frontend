@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Navbar from "../components/Navbar";
 import { API_URL } from "../config/api";
+import ConfirmModal from "../components/ConfirmModal";
 
 function AdminPanel() {
   const [bandanas, setBandanas] = useState([]);
@@ -15,6 +16,9 @@ function AdminPanel() {
   const [editingId, setEditingId] = useState(null);
   const [isNuevoEstilo, setIsNuevoEstilo] = useState(false);
   const [isNuevoMaterial, setIsNuevoMaterial] = useState(false);
+
+  const [bandanaAEliminar, setBandanaAEliminar] = useState(null);
+  const [eliminandoBandana, setEliminandoBandana] = useState(false);
 
   const [formData, setFormData] = useState({
     estilo: "",
@@ -147,27 +151,33 @@ function AdminPanel() {
     setShowModal(true);
   };
 
-  // Envía una solicitud de eliminación del producto al API backend.
-  const handleDelete = async (idToDelete) => {
-    if (
-      window.confirm(
-        `¿Estás seguro de que deseas eliminar la bandana ${idToDelete}?`,
-      )
-    ) {
-      try {
-        const response = await fetch(
-          `${API_URL}/productos/${encodeURIComponent(idToDelete)}`,
-          { method: "DELETE" },
-        );
+  // Abre el modal de confirmación con la bandana seleccionada.
+  const solicitarEliminarBandana = (item) => {
+    setBandanaAEliminar(item);
+  };
 
-        if (response.ok) {
-          cargarProductos();
-        } else {
-          alert("No se pudo eliminar la bandana.");
-        }
-      } catch (error) {
-        console.error("Error al eliminar bandana:", error);
+  // Envía una solicitud de eliminación del producto al API backend tras confirmar en el modal.
+  const confirmarEliminarBandana = async () => {
+    if (!bandanaAEliminar) return;
+
+    try {
+      setEliminandoBandana(true);
+      const response = await fetch(
+        `${API_URL}/productos/${encodeURIComponent(bandanaAEliminar.id)}`,
+        { method: "DELETE" },
+      );
+
+      if (response.ok) {
+        await cargarProductos();
+        setBandanaAEliminar(null);
+      } else {
+        alert("No se pudo eliminar la bandana.");
       }
+    } catch (error) {
+      console.error("Error al eliminar bandana:", error);
+      alert("Error de conexión al intentar eliminar la bandana.");
+    } finally {
+      setEliminandoBandana(false);
     }
   };
 
@@ -471,7 +481,7 @@ function AdminPanel() {
                     </button>
                     <button
                       className="btn-action delete"
-                      onClick={() => handleDelete(item.id)}
+                      onClick={() => solicitarEliminarBandana(item)}
                       title="Eliminar"
                     >
                       🗑️
@@ -742,6 +752,17 @@ function AdminPanel() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(bandanaAEliminar)}
+        title="¿Eliminar bandana?"
+        message={`¿Estás seguro de que deseas eliminar la bandana ${bandanaAEliminar?.id || ""} (${bandanaAEliminar?.nombre || ""})? Esta acción no se puede deshacer.`}
+        confirmText="Sí, eliminar"
+        cancelText="Cancelar"
+        loading={eliminandoBandana}
+        onConfirm={confirmarEliminarBandana}
+        onCancel={() => !eliminandoBandana && setBandanaAEliminar(null)}
+      />
     </div>
   );
 }

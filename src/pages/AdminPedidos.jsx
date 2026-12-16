@@ -6,6 +6,7 @@ function AdminPedidos() {
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [comprobanteModal, setComprobanteModal] = useState(null);
+  const [errorComprobante, setErrorComprobante] = useState(false);
 
   // Formatea la ruta de las imágenes y comprobantes gestionados por el servidor backend.
   const BASE_URL = API_URL.replace("/api", "");
@@ -20,7 +21,19 @@ function AdminPedidos() {
     ) {
       return url;
     }
-    return `${BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+
+    const normalizada = String(url).replace(/\\/g, "/");
+    const idxUploads = normalizada.toLowerCase().indexOf("/uploads/");
+    if (idxUploads !== -1) {
+      return `${BASE_URL}${normalizada.slice(idxUploads)}`;
+    }
+
+    const idxUploadsSinSlash = normalizada.toLowerCase().indexOf("uploads/");
+    if (idxUploadsSinSlash !== -1) {
+      return `${BASE_URL}/${normalizada.slice(idxUploadsSinSlash)}`;
+    }
+
+    return `${BASE_URL}${normalizada.startsWith("/") ? "" : "/"}${normalizada}`;
   };
 
   useEffect(() => {
@@ -107,6 +120,11 @@ function AdminPedidos() {
       console.error("Error al cambiar estado:", error);
       alert("Error de conexión al intentar actualizar el estado.");
     }
+  };
+
+  const abrirComprobante = (rutaComprobante) => {
+    setErrorComprobante(false);
+    setComprobanteModal(formatearUrlImagen(rutaComprobante));
   };
 
   return (
@@ -207,11 +225,7 @@ function AdminPedidos() {
                     <td style={styles.td}>
                       {p.comprobante_nequi ? (
                         <button
-                          onClick={() =>
-                            setComprobanteModal(
-                              formatearUrlImagen(p.comprobante_nequi),
-                            )
-                          }
+                          onClick={() => abrirComprobante(p.comprobante_nequi)}
                           style={styles.btnVerRecibo}
                         >
                           👁️ Ver recibo
@@ -247,27 +261,45 @@ function AdminPedidos() {
       </main>
 
       {comprobanteModal && (
-        <div style={styles.overlay} onClick={() => setComprobanteModal(null)}>
+        <div
+          style={styles.overlay}
+          onClick={() => {
+            setComprobanteModal(null);
+            setErrorComprobante(false);
+          }}
+        >
           <div style={styles.modalContent} onClick={(e) => e.stopPropagation()}>
             <button
               style={styles.closeBtn}
-              onClick={() => setComprobanteModal(null)}
+              onClick={() => {
+                setComprobanteModal(null);
+                setErrorComprobante(false);
+              }}
             >
               ✕
             </button>
             <h3 style={{ color: "#124e3f", marginTop: 0 }}>
               Comprobante de Pago Nequi
             </h3>
-            <img
-              src={comprobanteModal}
-              alt="Comprobante de pago"
-              style={{
-                maxWidth: "100%",
-                maxHeight: "70vh",
-                objectFit: "contain",
-                borderRadius: "8px",
-              }}
-            />
+            {errorComprobante ? (
+              <p style={{ color: "#b91c1c", fontSize: "0.9rem" }}>
+                No fue posible cargar la imagen del comprobante para este
+                pedido. Realiza un pedido nuevo para probar la carga
+                actualizada.
+              </p>
+            ) : (
+              <img
+                src={comprobanteModal}
+                alt="Comprobante de pago"
+                style={{
+                  maxWidth: "100%",
+                  maxHeight: "70vh",
+                  objectFit: "contain",
+                  borderRadius: "8px",
+                }}
+                onError={() => setErrorComprobante(true)}
+              />
+            )}
           </div>
         </div>
       )}
