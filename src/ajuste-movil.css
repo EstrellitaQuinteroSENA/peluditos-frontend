@@ -1,0 +1,38 @@
+html,
+body,
+#root {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+@media (max-width: 768px) {
+    .hero {
+        flex-direction: column !important;
+        padding: 36px 16px !important;
+        gap: 20px !important;
+        text-align: center !important;
+    }
+
+    .hero-img {
+        width: 170px !important;
+        max-width: 100% !important;
+        height: auto !important;
+    }
+
+    .hero-text {
+        max-width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .hero-text h1 {
+        font-size: 22px !important;
+    }
+
+    .grid-collares,
+    .footer-container {
+        grid-template-columns: 1fr !important;
+        gap: 20px !important;
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+}
